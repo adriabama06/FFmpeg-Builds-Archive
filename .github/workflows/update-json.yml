@@ -1,14 +1,29 @@
-name: Update JSON on Release
+name: Update JSON
 
 on:
+  push:
+    branches: ['**']
   release:
     types: [published]
+  workflow_dispatch:
 
 permissions:
   contents: write
 
+# Evita carreras si llegan varios pushes seguidos
+concurrency:
+  group: update-json-${{ github.event.repository.default_branch }}
+  cancel-in-progress: false
+
 jobs:
   update-json:
+    # Solo corre en pushes a la rama por defecto, y bloquea cualquier
+    # re-ejecución causada por el propio bot o por commits marcados.
+    if: |
+      github.event_name != 'push' ||
+      (github.ref_name == github.event.repository.default_branch
+       && github.actor != 'github-actions[bot]'
+       && !contains(github.event.head_commit.message, '[skip ci]'))
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
